@@ -1,0 +1,27 @@
+html, body { background: white; color: black; }
+.jspsych-display-element { font-family: "Courier New", monospace; font-weight: bold; font-size: 18pt; }
+.inst { max-width: 800px; margin: 0 auto; line-height: 1.4; }
+.fixation { font-size: 24pt; }
+.red-screen {
+  position: fixed; inset: 0; background: red;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+}
+.feedback p { margin: 1.2em 0; }
+
+/* A transparent center keeps the target visible while the stop cue is on screen. */
+.stop-cue {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(490px, 85vw, 92vh);
+  aspect-ratio: 49 / 45;
+  background: black;
+  pointer-events: none;
+  clip-path: polygon(evenodd,
+    50% 0%, 66% 19%, 91% 19%, 85% 44%, 100% 64%, 78% 75%, 73% 100%,
+    50% 89%, 27% 100%, 22% 75%, 0% 64%, 15% 44%, 9% 19%, 34% 19%, 50% 0%,
+    50% 6%, 36% 23%, 14% 23%, 19% 45%, 7% 63%, 25% 72%, 30% 94%,
+    50% 84%, 70% 94%, 75% 72%, 93% 63%, 81% 45%, 86% 23%, 64% 23%, 50% 6%
+  );
+}

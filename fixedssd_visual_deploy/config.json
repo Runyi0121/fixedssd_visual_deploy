@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Simple Stopping (Fixed SSDs, Visual)",
+    "template": "jspsych",
+    "run": [
+      "vendor/jspsych7/jspsych.js",
+      "vendor/jspsych7/plugin-html-keyboard-response.js",
+      "vendor/jspsych7/plugin-survey-text.js",
+      "vendor/jspsych7/plugin-preload.js",
+      "vendor/jspsych7/plugin-fullscreen.js",
+      "vendor/jspsych7/jspsych.css",
+      "style.css",
+      "experiment.js"
+    ],
+    "exp_id": "fixedssd_visual_deploy",
+    "contributors": [
+      "Patrick Bissett"
+    ],
+    "time": 110,
+    "notes": "Visual variant of SimpleStoppingFixedSSDs. A centered star outline appears for 500 ms on stop trials, modeled on the RDoC fMRI stop-signal task. The main task has 10 blocks of 240 trials, with 48 stop trials at each of 11 fixed delays from 0 to 500 ms. Stop practice uses a fixed 250 ms delay.",
+    "publish": "True"
+  }
+]

@@ -1,0 +1,22 @@
+body {
+  margin: 0;
+}
+
+/* jsPsych centers its content inside the display element, so it needs the full frame. */
+#jspsych-target {
+  height: 100vh;
+  height: 100dvh;
+}
+
+#jspsych-target[hidden] {
+  display: none;
+}
+
+#preview-complete:not([hidden]) {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
