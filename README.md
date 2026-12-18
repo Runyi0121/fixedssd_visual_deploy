@@ -6,7 +6,7 @@ A jsPsych 7 visual stop-signal task adapted from Patrick Bissett's SimpleStoppin
 
 Import this repository and select `fixedssd_visual_deploy`. The task folder contains its `config.json`, `experiment.js`, stylesheet, images, and bundled jsPsych libraries. Deploy loads the timeline and submits results when the participant presses **Enter** at the end.
 
-Deploy's `group_index` selects one of six response mappings. When no group is assigned, the task can use a numeric subject from the URL or its startup form.
+Set **Number of groups** to **6** in the Prolific Study Collection. Deploy's `group_index` selects one of the six response mappings and is recorded in the trial data. A battery preview without an assigned group uses group 0 by default. A test link can supply a numeric `subject` in the URL to exercise a different mapping. The task starts without a subject/session form.
 
 ## Browser preview
 

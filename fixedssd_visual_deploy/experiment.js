@@ -50,14 +50,25 @@ const MAPPINGS = {
   0: { triangle: 'm', circle: 'm', square: 'z', rhombus: 'z' },
 };
 
-let subject = null;
-let session = null;
 let keyMap = null;
 
-function setSubject(subj, sess, assignedGroup = null) {
-  subject = subj === null ? null : parseInt(subj, 10);
-  session = sess === null ? null : parseInt(sess, 10) || 1;
-  const groupIndex = (assignedGroup ?? subject) % 6;
+function readAssignmentNumber(value) {
+  if (value == null || String(value).trim() === '') return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= 0 ? number : null;
+}
+
+function setResponseMapping() {
+  // Hosted Prolific runs use the group assigned by Deploy. Test links can supply
+  // a subject number, and an unassigned battery preview uses group 0.
+  const assignedGroup = readAssignmentNumber(window.efVars?.group_index);
+  const subject = assignedGroup === null
+    ? readAssignmentNumber(jsPsych.data.getURLVariable('subject'))
+    : null;
+  const session = subject === null
+    ? null
+    : readAssignmentNumber(jsPsych.data.getURLVariable('session'));
+  const groupIndex = (assignedGroup ?? subject ?? 0) % 6;
   keyMap = MAPPINGS[groupIndex];
   jsPsych.data.addProperties({
     subject_number: subject, session_number: session, group_index: groupIndex,
@@ -268,36 +279,6 @@ const getReadyForReal = keyScreen(
   'get_ready_for_real'
 );
 
-// ---------------------------------------------------------------------------
-// Startup info (Subject / Session).
-// Deploy supplies the counterbalancing group separately from participant identity.
-// Browser previews can supply subject and session in the URL or startup form.
-// ---------------------------------------------------------------------------
-const startupInfo = {
-  timeline: [{
-    type: jsPsychSurveyText,
-    questions: [
-      { prompt: 'Please enter the Subject Number (1-32767):', name: 'subject', required: true },
-      { prompt: 'Please enter the Session Number (1-32767):', name: 'session', required: true },
-    ],
-    data: { trial_id: 'startup_info', exp_id: expID },
-    on_finish: (data) => setSubject(data.response.subject, data.response.session),
-  }],
-  conditional_function: () => {
-    const groupIndex = window.efVars && window.efVars.group_index;
-    if (groupIndex !== undefined && groupIndex !== null) {
-      setSubject(null, null, groupIndex);
-      return false;
-    }
-    const urlSubject = jsPsych.data.getURLVariable('subject');
-    if (urlSubject !== undefined) {
-      setSubject(urlSubject, jsPsych.data.getURLVariable('session') || null);
-      return false;
-    }
-    return true;
-  },
-};
-
 // Fullscreen keeps the task display consistent with the auditory version.
 const fullscreen = {
   type: jsPsychFullscreen,
@@ -317,11 +298,11 @@ const exitFullscreen = {
 var fixedssd_visual_deploy_experiment = [];
 var fixedssd_visual_deploy_init = () => {
   const timeline = fixedssd_visual_deploy_experiment;
+  setResponseMapping();
 
   timeline.push(
     { type: jsPsychPreload, images: SHAPES.map(imagePath), data: { trial_id: 'preload', exp_id: expID } },
-    fullscreen,
-    startupInfo
+    fullscreen
   );
 
   // Instructions
