@@ -1,10 +1,19 @@
+:root {
+  /* 200 px at 1280 × 720, scaled by the smaller viewport ratio. */
+  --fixedssd-shape-height: min(15.625vw, 27.777778vh);
+}
+@supports (height: 100dvh) {
+  :root {
+    --fixedssd-shape-height: min(15.625dvw, 27.777778dvh);
+  }
+}
 html, body { background: white; color: black; }
 .jspsych-display-element { font-family: "Courier New", monospace; font-weight: bold; font-size: 18pt; }
 .inst { max-width: 800px; margin: 0 auto; line-height: 1.4; }
 .fixation { font-size: 24pt; }
 .shape:not([hidden]) {
   display: block;
-  height: 200px;
+  height: var(--fixedssd-shape-height);
   width: auto;
   max-width: none;
   margin-inline: auto;
@@ -15,13 +24,13 @@ html, body { background: white; color: black; }
 }
 .feedback p { margin: 1.2em 0; }
 
-/* At 480 px wide, the transparent center clears the 230 × 200 px triangle. */
+/* The 490:200 width-to-shape-height ratio preserves clearance at every size. */
 .stop-cue {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: clamp(480px, min(85vw, 92vh), 490px);
+  width: calc(2.45 * var(--fixedssd-shape-height));
   aspect-ratio: 49 / 45;
   background: black;
   pointer-events: none;

@@ -2,7 +2,7 @@
 
 A jsPsych 7 visual stop-signal task adapted from Patrick Bissett's SimpleStoppingFixedSSDs. On stop trials, a star outline appears for 500 ms at a fixed delay after shape onset. The main task uses 11 stop-signal delays from 0 to 500 ms in 50 ms steps.
 
-The circle, square, and diamond are displayed at 200 × 200 CSS pixels, and the triangle at 230 × 200. The star is 480–490 CSS pixels wide so its outline clears the shapes. Use a fullscreen viewport of at least 480 × 441 CSS pixels to see the entire outline.
+The shapes and star use a shared scale based on the available browser width and height. At a 1280 × 720 CSS-pixel viewport, the circle, square, and diamond are 200 × 200, the triangle is 230 × 200, and the star is 490 × 450. All dimensions scale by the smaller of the width and height ratios relative to that viewport. This keeps the layout proportional and preserves the gap between the shapes and the star outline. Physical size also depends on the display and viewing distance.
 
 ## Experiment Factory Deploy
 

@@ -78,7 +78,7 @@ function setResponseMapping() {
 // ---------------------------------------------------------------------------
 // Stimuli
 // ---------------------------------------------------------------------------
-// Original E-Prime images converted losslessly to PNG. CSS doubles each dimension.
+// Original E-Prime images converted losslessly to PNG. CSS scales them with the stop cue.
 const imagePath = (shape) => `${STIMULI_URL}${shape}.png`;
 const shapeHTML = (shape) => `<img class="shape" src="${imagePath(shape)}">`;
 
