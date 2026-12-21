@@ -2,19 +2,26 @@ html, body { background: white; color: black; }
 .jspsych-display-element { font-family: "Courier New", monospace; font-weight: bold; font-size: 18pt; }
 .inst { max-width: 800px; margin: 0 auto; line-height: 1.4; }
 .fixation { font-size: 24pt; }
+.shape:not([hidden]) {
+  display: block;
+  height: 200px;
+  width: auto;
+  max-width: none;
+  margin-inline: auto;
+}
 .red-screen {
   position: fixed; inset: 0; background: red;
   display: flex; align-items: center; justify-content: center; text-align: center;
 }
 .feedback p { margin: 1.2em 0; }
 
-/* A transparent center keeps the target visible while the stop cue is on screen. */
+/* At 480 px wide, the transparent center clears the 230 × 200 px triangle. */
 .stop-cue {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(490px, 85vw, 92vh);
+  width: clamp(480px, min(85vw, 92vh), 490px);
   aspect-ratio: 49 / 45;
   background: black;
   pointer-events: none;

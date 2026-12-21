@@ -78,8 +78,7 @@ function setResponseMapping() {
 // ---------------------------------------------------------------------------
 // Stimuli
 // ---------------------------------------------------------------------------
-// Original E-Prime bitmaps (converted losslessly to PNG), shown at native size like
-// the E-Prime Image object (Stretch=No).
+// Original E-Prime images converted losslessly to PNG. CSS doubles each dimension.
 const imagePath = (shape) => `${STIMULI_URL}${shape}.png`;
 const shapeHTML = (shape) => `<img class="shape" src="${imagePath(shape)}">`;
 

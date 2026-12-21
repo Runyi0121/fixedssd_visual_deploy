@@ -2,6 +2,8 @@
 
 A jsPsych 7 visual stop-signal task adapted from Patrick Bissett's SimpleStoppingFixedSSDs. On stop trials, a star outline appears for 500 ms at a fixed delay after shape onset. The main task uses 11 stop-signal delays from 0 to 500 ms in 50 ms steps.
 
+The circle, square, and diamond are displayed at 200 × 200 CSS pixels, and the triangle at 230 × 200. The star is 480–490 CSS pixels wide so its outline clears the shapes. Use a fullscreen viewport of at least 480 × 441 CSS pixels to see the entire outline.
+
 ## Experiment Factory Deploy
 
 Import this repository and select `fixedssd_visual_deploy`. The task folder contains its `config.json`, `experiment.js`, stylesheet, images, and bundled jsPsych libraries. Deploy loads the timeline and submits results when the participant presses **Enter** at the end.
