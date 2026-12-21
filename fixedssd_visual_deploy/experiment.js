@@ -29,6 +29,12 @@ const GO_PRACTICE_REPS = 3; // PracTrialList: 4 shapes x weight 3 = 12
 const SS_PRACTICE_GO = 8; // SSPracTrialChoiceList weights
 const SS_PRACTICE_STOP = 4;
 const PRACTICE_SSD = 250; // PracToneSetup
+const PRACTICE_RETRY_ACCURACY = 0.60;
+
+// Main-block feedback thresholds from the RDoC fMRI stop-signal task.
+const LOW_GO_ACCURACY = 0.80;
+const SLOW_GO_RT_MS = 750;
+const LOW_STOP_RESPONSE_RATE = 0.25;
 
 const N_MAIN_BLOCKS = 10;
 const MAIN_TRIALS_PER_BLOCK = 240;
@@ -134,7 +140,7 @@ function mainBlocks() {
 // ---------------------------------------------------------------------------
 // Trial procedure (Fixation -> Target -> ITI)
 // ---------------------------------------------------------------------------
-function makeTrial(spec, blockName, trialNum) {
+function makeTrial(spec, blockName, trialNum, blockData) {
   let fixationResponse = null;
 
   const fixation = {
@@ -143,7 +149,7 @@ function makeTrial(spec, blockName, trialNum) {
     choices: 'ALL_KEYS',
     trial_duration: FIXATION_MS,
     response_ends_trial: false,
-    data: { trial_id: 'fixation', block: blockName, exp_id: expID },
+    data: { ...blockData, trial_id: 'fixation', block: blockName, exp_id: expID },
     on_finish: (data) => { fixationResponse = data.response; },
   };
 
@@ -155,6 +161,7 @@ function makeTrial(spec, blockName, trialNum) {
     trial_duration: RESPONSE_WINDOW_MS,
     response_ends_trial: false,
     data: () => ({
+      ...blockData,
       trial_id: 'target',
       exp_id: expID,
       block: blockName,
@@ -195,8 +202,8 @@ function makeTrial(spec, blockName, trialNum) {
   return { timeline: [fixation, target] };
 }
 
-function makeBlock(specs, blockName) {
-  return { timeline: specs.map((spec, i) => makeTrial(spec, blockName, i + 1)) };
+function makeBlock(specs, blockName, blockData) {
+  return { timeline: specs.map((spec, i) => makeTrial(spec, blockName, i + 1, blockData)) };
 }
 
 // ---------------------------------------------------------------------------
@@ -205,19 +212,18 @@ function makeBlock(specs, blockName) {
 const blockTrials = (blockName) =>
   jsPsych.data.get().filter({ trial_id: 'target', block: blockName });
 
-// Mean RT over go trials with a response. (E-Prime divided the RT sum by all go
-// trials, so misses counted as RT=0 and pulled the average down.)
-function meanGoRT(blockName) {
-  const rts = blockTrials(blockName).filter({ condition: 'go' }).filterCustom((t) => t.rt !== null);
-  return rts.count() > 0 ? Math.round(rts.select('rt').mean()) : '--';
+function meanGoRT(goTrials) {
+  const rts = goTrials.filterCustom((trial) => trial.rt !== null);
+  return rts.count() > 0 ? rts.select('rt').mean() : null;
 }
 
-const correctCount = (blockName) => blockTrials(blockName).filter({ acc: 1 }).count();
+const formatRT = (rt) => rt === null ? '--' : Math.round(rt);
 
-function goAccuracyPercent(blockName) {
-  const go = blockTrials(blockName).filter({ condition: 'go' });
-  return go.count() > 0 ? Math.round((go.filter({ acc: 1 }).count() / go.count()) * 100) : 0;
-}
+const practiceTrials = (blockName, attempt) =>
+  blockTrials(blockName).filter({ practice_attempt: attempt });
+
+const retryPractice = (trials) =>
+  trials.count() > 0 && trials.filter({ acc: 1 }).count() / trials.count() < PRACTICE_RETRY_ACCURACY;
 
 // ---------------------------------------------------------------------------
 // Screens
@@ -229,52 +235,101 @@ const keyScreen = (html, trialId) => ({
   data: { trial_id: trialId, exp_id: expID },
 });
 
-const responseMapping = {
-  type: jsPsychHtmlKeyboardResponse,
-  stimulus: () => `<div class="inst">
+const responseKeyInstructions = () => `
     <p>If the shape is a triangle, press:</p><p>${keyMap.triangle.toUpperCase()}</p>
     <p>If the shape is a circle, press:</p><p>${keyMap.circle.toUpperCase()}</p>
     <p>If the shape is a square, press:</p><p>${keyMap.square.toUpperCase()}</p>
-    <p>If the shape is a rhombus (diamond), press:</p><p>${keyMap.rhombus.toUpperCase()}</p>
-  </div>`,
+    <p>If the shape is a rhombus (diamond), press:</p><p>${keyMap.rhombus.toUpperCase()}</p>`;
+
+const responseKeyReminder = () => ['z', 'm'].map((key) => {
+  const shapes = SHAPES.filter((shape) => keyMap[shape] === key)
+    .map((shape) => shape === 'rhombus' ? 'diamond' : shape);
+  return `<strong>${key.toUpperCase()}:</strong> ${shapes.join(', ')}`;
+}).join(' · ');
+
+const responseMapping = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: () => `<div class="inst">${responseKeyInstructions()}</div>`,
   choices: 'ALL_KEYS',
   data: { trial_id: 'response_mapping', exp_id: expID },
 };
 
-const practiceFeedback = (blockName) => ({
+const practiceFeedback = (blockName, attempt) => ({
   type: jsPsychHtmlKeyboardResponse,
-  stimulus: () => `<div class="inst feedback">
-    <p>Your average reaction time in milliseconds was:</p><p>${meanGoRT(blockName)}</p>
-    <p>Your total number of correct answers out of 12 was:</p><p>${correctCount(blockName)}</p>
-    <p>(Press any key to Continue)</p>
-  </div>`,
+  stimulus: () => {
+    const trials = practiceTrials(blockName, attempt);
+    const correct = trials.filter({ acc: 1 }).count();
+    const rt = meanGoRT(trials.filter({ condition: 'go' }));
+    const retryMessage = attempt === 1 && retryPractice(trials)
+      ? '<p>Press any key to try this practice block again.</p>'
+      : '<p>Press any key to continue.</p>';
+    return `<div class="inst feedback">
+      <p>Your average reaction time in milliseconds was:</p><p>${formatRT(rt)}</p>
+      <p>Your total number of correct answers out of ${trials.count()} was:</p><p>${correct}</p>
+      ${retryMessage}
+    </div>`;
+  },
   choices: 'ALL_KEYS',
-  data: { trial_id: 'practice_feedback', block: blockName, exp_id: expID },
+  data: { trial_id: 'practice_feedback', block: blockName, exp_id: expID, practice_attempt: attempt },
 });
+
+function practiceBlock(createTrials, blockName) {
+  return {
+    timeline: [
+      makeBlock(createTrials(), blockName, { practice_attempt: 1 }),
+      practiceFeedback(blockName, 1),
+      {
+        timeline: [
+          responseMapping,
+          makeBlock(createTrials(), blockName, { practice_attempt: 2 }),
+          practiceFeedback(blockName, 2),
+        ],
+        conditional_function: () => retryPractice(practiceTrials(blockName, 1)),
+      },
+    ],
+  };
+}
 
 const mainFeedback = (blockName) => ({
   type: jsPsychHtmlKeyboardResponse,
-  stimulus: () => `<div class="inst feedback">
-    <p>Please Take a Moment to Rest</p>
-    <p>Your average reaction time on go trials in milliseconds was:</p><p>${meanGoRT(blockName)}</p>
-    <p>Your percent accuracy on go trials was approximately:</p><p>${goAccuracyPercent(blockName)}</p>
-    <p>Press any key when ready for the next block</p>
-  </div>`,
+  stimulus: '',
   choices: 'ALL_KEYS',
-  data: { trial_id: 'main_feedback', block: blockName, exp_id: expID },
+  data: () => ({ trial_id: 'main_feedback', block: blockName, exp_id: expID }),
+  on_start: (trial) => {
+    const trials = blockTrials(blockName);
+    const go = trials.filter({ condition: 'go' });
+    const stop = trials.filter({ condition: 'stop' });
+    const accuracy = go.count() ? go.filter({ acc: 1 }).count() / go.count() : null;
+    const rt = meanGoRT(go);
+    const stopResponseRate = stop.count() ? stop.filter({ stop_success: 0 }).count() / stop.count() : null;
+    const flags = {
+      low_choice_accuracy: accuracy !== null && accuracy < LOW_GO_ACCURACY,
+      slow_go_rt: rt !== null && rt > SLOW_GO_RT_MS,
+      low_stop_response_rate: stopResponseRate !== null && stopResponseRate <= LOW_STOP_RESPONSE_RATE,
+    };
+    trial.data.performance_flags = flags;
+    trial.stimulus = `<div class="inst feedback">
+      <p>Please take a moment to rest.</p>
+      <p>Your average reaction time on go trials in milliseconds was:</p><p>${formatRT(rt)}</p>
+      <p>Your percent accuracy on go trials was approximately:</p><p>${accuracy === null ? '--' : Math.round(accuracy * 100)}</p>
+      ${flags.low_choice_accuracy ? `<p>Your choice accuracy was low. Review the response keys.<br>${responseKeyReminder()}</p>` : ''}
+      ${flags.slow_go_rt ? '<p>Please respond more quickly while staying accurate.</p>' : ''}
+      ${flags.low_stop_response_rate ? '<p>Respond as soon as you see the shape. Do not wait for the star.</p>' : ''}
+      <p>Press any key when ready for the next block.</p>
+    </div>`;
+  },
 });
 
 const getReady = {
   type: jsPsychHtmlKeyboardResponse,
-  stimulus: '<div class="red-screen">GET READY!!</div>',
+  stimulus: '<div class="get-ready">GET READY</div>',
   choices: 'NO_KEYS',
   trial_duration: GET_READY_MS,
   data: { trial_id: 'get_ready', exp_id: expID },
 };
 
 const getReadyForReal = keyScreen(
-  '<div class="red-screen"><div class="inst">You Are Done With Practice Trials<br><br>' +
-    '(press any key to start the main task)</div></div>',
+  inst('You are done with practice trials.\n\n(Press any key to start the main task)'),
   'get_ready_for_real'
 );
 
@@ -317,8 +372,7 @@ var fixedssd_visual_deploy_init = () => {
 
   // GoPracticeRunProc
   timeline.push(
-    makeBlock(goPracticeTrials(), 'go_practice'),
-    practiceFeedback('go_practice'),
+    practiceBlock(goPracticeTrials, 'go_practice'),
     keyScreen(inst('You have completed the first section of practice. \n\n(press any key to continue)'), 'transition_to_ss_practice')
   );
 
@@ -330,8 +384,7 @@ var fixedssd_visual_deploy_init = () => {
     responseMapping,
     keyScreen(inst('In review:\n\nA black fixation cross indicates the beginning of trial.\n\nPress the key that corresponds to the presented shape.\n\nIf a star outline appears around the shape, try to refrain from responding on that trial.\n\n(Press any key to continue)'), 'inst9'),
     keyScreen(inst('The instructions are now complete.\n\n(Press any key to begin the practice)'), 'inst10'),
-    makeBlock(stopPracticeTrials(), 'stop_practice'),
-    practiceFeedback('stop_practice'),
+    practiceBlock(stopPracticeTrials, 'stop_practice'),
     getReadyForReal
   );
 

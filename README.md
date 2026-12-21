@@ -4,6 +4,10 @@ A jsPsych 7 visual stop-signal task adapted from Patrick Bissett's SimpleStoppin
 
 The shapes and star use a shared scale based on the available browser width and height. At a 1280 × 720 CSS-pixel viewport, the circle, square, and diamond are 200 × 200, the triangle is 230 × 200, and the star is 490 × 450. All dimensions scale by the smaller of the width and height ratios relative to that viewport. This keeps the layout proportional and preserves the gap between the shapes and the star outline. Physical size also depends on the display and viewing distance.
 
+Each practice block can repeat once if the first attempt scores below 60%. Go-only practice counts correct keypresses. Stop practice counts correct go responses and successful stops. Practice rows carry a `practice_attempt` value of 1 or 2.
+
+Main-block feedback uses RDoC thresholds. Go accuracy below 80% displays the assigned key mapping. Mean go reaction time over 750 ms prompts faster responses. A response on 25% or fewer stop trials triggers the reminder to respond without waiting for the star. The feedback row records these as `performance_flags`.
+
 ## Experiment Factory Deploy
 
 Import this repository and select `fixedssd_visual_deploy`. The task folder contains its `config.json`, `experiment.js`, stylesheet, images, and bundled jsPsych libraries. Deploy loads the timeline and submits results when the participant presses **Enter** at the end.
