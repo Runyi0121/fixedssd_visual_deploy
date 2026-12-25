@@ -84,8 +84,8 @@ function setResponseMapping() {
 // ---------------------------------------------------------------------------
 // Stimuli
 // ---------------------------------------------------------------------------
-// Original E-Prime images converted losslessly to PNG. CSS scales them with the stop cue.
-const imagePath = (shape) => `${STIMULI_URL}${shape}.png`;
+// Vector shapes preserve their edges at every display scale.
+const imagePath = (shape) => `${STIMULI_URL}${shape}.svg`;
 const shapeHTML = (shape) => `<img class="shape" src="${imagePath(shape)}">`;
 
 const inst = (text) => `<div class="inst">${text.replace(/\n/g, '<br>')}</div>`;

@@ -1,16 +1,17 @@
 :root {
-  /* 200 px at 1280 × 720, scaled by the smaller viewport ratio. */
-  --fixedssd-shape-height: min(15.625vw, 27.777778vh);
+  /* 160 px at 1280 × 720, scaled by the smaller viewport ratio. */
+  --fixedssd-shape-height: min(12.5vw, 22.222222vh);
 }
 @supports (height: 100dvh) {
   :root {
-    --fixedssd-shape-height: min(15.625dvw, 27.777778dvh);
+    --fixedssd-shape-height: min(12.5dvw, 22.222222dvh);
   }
 }
 html, body { background: white; color: black; }
-.jspsych-display-element { font-family: "Courier New", monospace; font-weight: bold; font-size: 18pt; }
-.inst { max-width: 800px; margin: 0 auto; line-height: 1.4; }
-.fixation { font-size: 24pt; }
+.jspsych-display-element { font-family: "Courier New", monospace; font-weight: bold; font-size: 23.4pt; }
+.jspsych-btn { font-size: 18.2px; }
+.inst { max-width: 1040px; margin: 0 auto; line-height: 1.4; }
+.fixation { font-size: 31.2pt; }
 .shape:not([hidden]) {
   display: block;
   height: var(--fixedssd-shape-height);
@@ -19,12 +20,12 @@ html, body { background: white; color: black; }
   margin-inline: auto;
 }
 .get-ready {
-  font-size: clamp(2.5rem, 8vw, 6rem);
+  font-size: clamp(3.25rem, 10.4vw, 7.8rem);
   line-height: 1.1;
 }
 .feedback p { margin: 1.2em 0; }
 
-/* The 490:200 width-to-shape-height ratio preserves clearance at every size. */
+/* The 392:160 width-to-shape-height ratio preserves clearance at every size. */
 .stop-cue {
   position: fixed;
   top: 50%;

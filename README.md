@@ -2,7 +2,7 @@
 
 A jsPsych 7 visual stop-signal task adapted from Patrick Bissett's SimpleStoppingFixedSSDs. On stop trials, a star outline appears for 500 ms at a fixed delay after shape onset. The main task uses 11 stop-signal delays from 0 to 500 ms in 50 ms steps.
 
-The shapes and star use a shared scale based on the available browser width and height. At a 1280 × 720 CSS-pixel viewport, the circle, square, and diamond are 200 × 200, the triangle is 230 × 200, and the star is 490 × 450. All dimensions scale by the smaller of the width and height ratios relative to that viewport. This keeps the layout proportional and preserves the gap between the shapes and the star outline. Physical size also depends on the display and viewing distance.
+The SVG shapes and CSS star use a shared scale based on the available browser width and height. At a 1280 × 720 CSS-pixel viewport, the circle, square, and diamond are 160 × 160, the triangle is 184 × 160, and the star is 392 × 360. All dimensions scale by the smaller of the width and height ratios relative to that viewport. This keeps the layout proportional and preserves the gap between the shapes and the star outline. Physical size also depends on the display and viewing distance.
 
 Each practice block can repeat once if the first attempt scores below 60%. Go-only practice counts correct keypresses. Stop practice counts correct go responses and successful stops. Practice rows carry a `practice_attempt` value of 1 or 2.
 
