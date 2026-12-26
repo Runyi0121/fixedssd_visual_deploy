@@ -2,7 +2,17 @@
 
 A jsPsych 7 visual stop-signal task adapted from Patrick Bissett's SimpleStoppingFixedSSDs. On stop trials, a star outline appears for 500 ms at a fixed delay after shape onset. The main task uses 11 stop-signal delays from 0 to 500 ms in 50 ms steps.
 
-The SVG shapes and CSS star use a shared scale based on the available browser width and height. At a 1280 × 720 CSS-pixel viewport, the circle, square, and diamond are 160 × 160, the triangle is 184 × 160, and the star is 392 × 360. All dimensions scale by the smaller of the width and height ratios relative to that viewport. This keeps the layout proportional and preserves the gap between the shapes and the star outline. Physical size also depends on the display and viewing distance.
+The SVG shapes and CSS star scale together using the smaller viewport ratio relative to a 1280 × 720 CSS-pixel screen. The dimensions and filled areas below are at that reference size. The shapes are centered in the screen except for the triangle, which is 18 px above screen center. The star is centered horizontally and 6 px above screen center. Thus the triangle is 12 px above the star's center. These positions scale with the dimensions on other screens.
+
+| Stimulus | Width × height | Position relative to screen center | Filled area |
+| --- | ---: | ---: | ---: |
+| Square | 136 × 136 px | 0 px horizontal, 0 px vertical | 18,496 px² |
+| Circle | 150 × 150 px | 0 px horizontal, 0 px vertical | 5,625π ≈ 17,671.46 px² |
+| Triangle | 174.8 × 152 px | 0 px horizontal, 18 px up | 13,284.8 px² |
+| Diamond | 170 × 170 px | 0 px horizontal, 0 px vertical | 14,450 px² |
+| Stop-signal star | 392 × 360 px | 0 px horizontal, 6 px up | Outline; area varies with the clip path |
+
+The triangle retains the SVG's 115:100 width-to-height ratio. The diamond area is half its 170 × 170 bounding box. Physical size also depends on the display and viewing distance.
 
 Each practice block can repeat once if the first attempt scores below 60%. Go-only practice counts correct keypresses. Stop practice counts correct go responses and successful stops. Practice rows carry a `practice_attempt` value of 1 or 2.
 

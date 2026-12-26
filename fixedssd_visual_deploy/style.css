@@ -1,10 +1,10 @@
 :root {
-  /* 160 px at 1280 × 720, scaled by the smaller viewport ratio. */
-  --fixedssd-shape-height: min(12.5vw, 22.222222vh);
+  /* One reference pixel at 1280 × 720, scaled by the smaller viewport ratio. */
+  --fixedssd-unit: min(0.078125vw, 0.138888889vh);
 }
 @supports (height: 100dvh) {
   :root {
-    --fixedssd-shape-height: min(12.5dvw, 22.222222dvh);
+    --fixedssd-unit: min(0.078125dvw, 0.138888889dvh);
   }
 }
 html, body { background: white; color: black; }
@@ -14,24 +14,31 @@ html, body { background: white; color: black; }
 .fixation { font-size: 31.2pt; }
 .shape:not([hidden]) {
   display: block;
-  height: var(--fixedssd-shape-height);
+  height: calc(160 * var(--fixedssd-unit));
   width: auto;
   max-width: none;
   margin-inline: auto;
 }
+.shape:not([hidden]).shape-square { height: calc(136 * var(--fixedssd-unit)); }
+.shape:not([hidden]).shape-circle { height: calc(150 * var(--fixedssd-unit)); }
+.shape:not([hidden]).shape-triangle {
+  height: calc(152 * var(--fixedssd-unit));
+  transform: translateY(calc(-18 * var(--fixedssd-unit)));
+}
+.shape:not([hidden]).shape-rhombus { height: calc(170 * var(--fixedssd-unit)); }
 .get-ready {
   font-size: clamp(3.25rem, 10.4vw, 7.8rem);
   line-height: 1.1;
 }
 .feedback p { margin: 1.2em 0; }
 
-/* The 392:160 width-to-shape-height ratio preserves clearance at every size. */
+/* Star dimensions and offsets share the shapes' viewport scale. */
 .stop-cue {
   position: fixed;
-  top: 50%;
+  top: calc(50% - 6 * var(--fixedssd-unit));
   left: 50%;
   transform: translate(-50%, -50%);
-  width: calc(2.45 * var(--fixedssd-shape-height));
+  width: calc(392 * var(--fixedssd-unit));
   aspect-ratio: 49 / 45;
   background: black;
   pointer-events: none;

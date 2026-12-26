@@ -86,7 +86,7 @@ function setResponseMapping() {
 // ---------------------------------------------------------------------------
 // Vector shapes preserve their edges at every display scale.
 const imagePath = (shape) => `${STIMULI_URL}${shape}.svg`;
-const shapeHTML = (shape) => `<img class="shape" src="${imagePath(shape)}">`;
+const shapeHTML = (shape) => `<img class="shape shape-${shape}" src="${imagePath(shape)}">`;
 
 const inst = (text) => `<div class="inst">${text.replace(/\n/g, '<br>')}</div>`;
 
