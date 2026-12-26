@@ -2,7 +2,7 @@
 
 A jsPsych 7 visual stop-signal task adapted from Patrick Bissett's SimpleStoppingFixedSSDs. On stop trials, a star outline appears for 500 ms at a fixed delay after shape onset. The main task uses 11 stop-signal delays from 0 to 500 ms in 50 ms steps.
 
-The SVG shapes and CSS star scale together using the smaller viewport ratio relative to a 1280 × 720 CSS-pixel screen. The dimensions and filled areas below are at that reference size. The shapes are centered in the screen except for the triangle, which is 18 px above screen center. The star is centered horizontally and 6 px above screen center. Thus the triangle is 12 px above the star's center. These positions scale with the dimensions on other screens.
+The SVG shapes, CSS star, and task text scale together using the smaller viewport ratio relative to a 1280 × 720 CSS-pixel screen. The dimensions and filled areas below are at that reference size. The shapes are centered in the screen except for the triangle, which is 18 px above screen center. The star is centered horizontally and 6 px above screen center. Thus the triangle is 12 px above the star's center. These positions and text sizes scale with the dimensions on other screens. At the reference size, instructions and feedback use 31.2 px text, fixation uses 41.6 px, and GET READY uses 124.8 px.
 
 | Stimulus | Width × height | Position relative to screen center | Filled area |
 | --- | ---: | ---: | ---: |
