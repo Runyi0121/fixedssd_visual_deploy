@@ -11,7 +11,7 @@ html, body { background: white; color: black; }
 .jspsych-display-element { font-family: "Courier New", monospace; font-weight: bold; font-size: calc(31.2 * var(--fixedssd-unit)); }
 .jspsych-btn { font-size: calc(18.2 * var(--fixedssd-unit)); }
 .inst { max-width: calc(1040 * var(--fixedssd-unit)); margin: 0 auto; line-height: 1.4; }
-.fixation { font-size: calc(41.6 * var(--fixedssd-unit)); }
+.fixation { font-size: calc(83.2 * var(--fixedssd-unit)); }
 .shape:not([hidden]) {
   display: block;
   height: calc(160 * var(--fixedssd-unit));
