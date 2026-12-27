@@ -3,7 +3,7 @@
 //
 // Flow (SessionProc):
 //   instructions -> go-only practice (12) -> stop-signal practice (12, SSD 250)
-//   -> 10 main blocks of 240 (1872 go / 528 stop overall, SSDs 0-500 in 50 ms steps)
+//   -> 24 main blocks of 100 (1872 go / 528 stop overall, SSDs 0-500 in 50 ms steps)
 //   -> finish screen (participant presses Enter)
 //
 // Trial timing (identical for go and stop trials):
@@ -36,8 +36,8 @@ const LOW_GO_ACCURACY = 0.80;
 const SLOW_GO_RT_MS = 750;
 const LOW_STOP_RESPONSE_RATE = 0.25;
 
-const N_MAIN_BLOCKS = 10;
-const MAIN_TRIALS_PER_BLOCK = 240;
+const N_MAIN_BLOCKS = 24;
+const MAIN_TRIALS_PER_BLOCK = 100;
 const MAIN_STOP_TOTAL = N_MAIN_BLOCKS * MAIN_TRIALS_PER_BLOCK * 22 / 100; // 22% stop trials
 const MAIN_GO_TOTAL = N_MAIN_BLOCKS * MAIN_TRIALS_PER_BLOCK - MAIN_STOP_TOTAL;
 const MAIN_SSDS = Array.from({ length: 11 }, (_, i) => i * 50); // 0, 50, ..., 500 ms
@@ -114,7 +114,7 @@ function stopPracticeTrials() {
 }
 
 // Main task: draw one 2400-trial pool (1872 go / 528 stop) without replacement
-// across 10 blocks of 240: 78% go and 22% stop overall. Individual block ratios vary.
+// across 24 blocks of 100: 78% go and 22% stop overall. Individual block ratios vary.
 // Balance SSDs across the session: 528 stop trials / 11 delays = 48 per SSD.
 function mainBlocks() {
   const types = jsPsych.randomization.shuffle([
@@ -383,7 +383,7 @@ var fixedssd_visual_deploy_init = () => {
     getReadyForReal
   );
 
-  // MainTaskProc x 10
+  // MainTaskProc x 24
   mainBlocks().forEach((specs, b) => {
     const name = `main_${b + 1}`;
     timeline.push(makeBlock(specs, name), mainFeedback(name), getReady);
