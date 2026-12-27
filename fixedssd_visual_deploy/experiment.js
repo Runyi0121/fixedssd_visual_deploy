@@ -258,7 +258,7 @@ const practiceFeedback = (blockName, attempt) => ({
   stimulus: () => {
     const trials = practiceTrials(blockName, attempt);
     const retryMessage = attempt === 1 && retryPractice(trials)
-      ? '<p>Press any key to try this practice block again.</p>'
+      ? '<p>Press any key to practice again</p>'
       : '<p>Press any key to continue.</p>';
     return `<div class="inst feedback">
       <p>Practice complete. Respond quickly and accurately to each shape.</p>
