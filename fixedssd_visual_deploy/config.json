@@ -5,6 +5,7 @@
     "run": [
       "vendor/jspsych7/jspsych.js",
       "vendor/jspsych7/plugin-html-keyboard-response.js",
+      "vendor/jspsych7/plugin-survey-text.js",
       "vendor/jspsych7/plugin-preload.js",
       "vendor/jspsych7/plugin-fullscreen.js",
       "vendor/jspsych7/jspsych.css",

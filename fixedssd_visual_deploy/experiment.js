@@ -30,6 +30,7 @@ const SS_PRACTICE_GO = 8; // SSPracTrialChoiceList weights
 const SS_PRACTICE_STOP = 4;
 const PRACTICE_SSD = 250; // PracToneSetup
 const PRACTICE_RETRY_ACCURACY = 0.60;
+const ACKNOWLEDGMENT_TEXT = 'I acknowledge the 24 blocks and approximately two-hour duration.';
 
 // Main-block feedback thresholds from the RDoC fMRI stop-signal task.
 const LOW_GO_ACCURACY = 0.80;
@@ -347,6 +348,7 @@ const exitFullscreen = {
 var fixedssd_visual_deploy_experiment = [];
 var fixedssd_visual_deploy_init = () => {
   const timeline = fixedssd_visual_deploy_experiment;
+  let acknowledged = false;
   setResponseMapping();
 
   timeline.push(
@@ -380,17 +382,31 @@ var fixedssd_visual_deploy_init = () => {
     keyScreen(inst('In review:\n\nA black fixation cross indicates the beginning of trial.\n\nPress the key that corresponds to the presented shape.\n\nIf a star outline appears around the shape, try to refrain from responding on that trial.\n\n(Press any key to continue)'), 'inst9'),
     keyScreen(inst('The instructions are now complete.\n\n(Press any key to begin the practice)'), 'inst10'),
     practiceBlock(stopPracticeTrials, 'stop_practice'),
-    getReadyForReal
+    {
+      type: jsPsychSurveyText,
+      preamble: `<div class="inst">
+        <p>You have completed practice. In the main task, respond to each shape as quickly and accurately as you can. If the star appears, try to stop your response.</p>
+        <p>There are 24 blocks of 100 trials, with a break after each block. The task will take approximately two hours.</p>
+        <p>Enter the sentence below exactly to proceed. Any other entry will end the task.</p>
+      </div>`,
+      questions: [{ prompt: `<strong>${ACKNOWLEDGMENT_TEXT}</strong>`, name: 'acknowledgment' }],
+      button_label: 'Submit',
+      data: { trial_id: 'duration_acknowledgment', exp_id: expID },
+      on_finish: (data) => {
+        acknowledged = data.response.acknowledgment === ACKNOWLEDGMENT_TEXT;
+        data.acknowledged = acknowledged;
+      },
+    }
   );
 
+  const mainTimeline = [getReadyForReal];
   // MainTaskProc x 24
   mainBlocks().forEach((specs, b) => {
     const name = `main_${b + 1}`;
-    timeline.push(makeBlock(specs, name), mainFeedback(name), getReady);
+    mainTimeline.push(makeBlock(specs, name), mainFeedback(name), getReady);
   });
 
-  // End the hosted session without an experimenter keypress.
-  timeline.push(
+  mainTimeline.push(
     {
       type: jsPsychHtmlKeyboardResponse,
       stimulus: inst('Thank you for completing the task. Press Enter to finish.'),
@@ -398,5 +414,21 @@ var fixedssd_visual_deploy_init = () => {
       data: { trial_id: 'end', exp_id: expID },
     },
     exitFullscreen
+  );
+  timeline.push(
+    { timeline: mainTimeline, conditional_function: () => acknowledged },
+    {
+      timeline: [
+        {
+          type: jsPsychHtmlKeyboardResponse,
+          stimulus: inst('The task has ended because the acknowledgment did not match. Thank you for completing practice.'),
+          choices: 'NO_KEYS',
+          trial_duration: 3000,
+          data: { trial_id: 'acknowledgment_exit', exp_id: expID },
+        },
+        exitFullscreen,
+      ],
+      conditional_function: () => !acknowledged,
+    }
   );
 };
