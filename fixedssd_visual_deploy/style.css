@@ -15,6 +15,7 @@ html, body { background: white; color: black; }
   max-width: 90%;
   font-size: calc(31.2 * var(--fixedssd-unit));
 }
+.jspsych-survey-text-question strong { user-select: none; -webkit-user-select: none; }
 .inst { max-width: calc(1040 * var(--fixedssd-unit)); margin: 0 auto; line-height: 1.4; }
 .fixation { font-size: calc(83.2 * var(--fixedssd-unit)); font-weight: normal; }
 .shape:not([hidden]) {

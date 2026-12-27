@@ -23,6 +23,7 @@ const FIXATION_MS = 500;
 const TARGET_MS = 850;
 const RESPONSE_WINDOW_MS = 1850; // Target TimeLimit; covers shape + ITI
 const GET_READY_MS = 3000;
+const REST_MS = 60000;
 const STOP_CUE_MS = 500;
 
 const GO_PRACTICE_REPS = 3; // PracTrialList: 4 shapes x weight 3 = 12
@@ -30,7 +31,28 @@ const SS_PRACTICE_GO = 8; // SSPracTrialChoiceList weights
 const SS_PRACTICE_STOP = 4;
 const PRACTICE_SSD = 250; // PracToneSetup
 const PRACTICE_RETRY_ACCURACY = 0.60;
-const ACKNOWLEDGMENT_TEXT = 'I acknowledge the repetitive nature and duration of the task.';
+const ACKNOWLEDGMENT_TEXT = 'I understand that this task is repetitive, may be tiring, and is expected to take approximately two hours.';
+const ACKNOWLEDGMENT_THRESHOLD = 0.80;
+
+function acknowledgmentSimilarity(response) {
+  const target = ACKNOWLEDGMENT_TEXT.toLowerCase().trim().replace(/\s+/g, ' ');
+  const typed = String(response).toLowerCase().trim().replace(/\s+/g, ' ');
+  let previous = Array.from({ length: typed.length + 1 }, (_, index) => index);
+
+  for (let targetIndex = 1; targetIndex <= target.length; targetIndex++) {
+    const current = [targetIndex];
+    for (let typedIndex = 1; typedIndex <= typed.length; typedIndex++) {
+      current[typedIndex] = Math.min(
+        previous[typedIndex] + 1,
+        current[typedIndex - 1] + 1,
+        previous[typedIndex - 1] + (target[targetIndex - 1] === typed[typedIndex - 1] ? 0 : 1)
+      );
+    }
+    previous = current;
+  }
+
+  return Math.max(0, 1 - previous[typed.length] / target.length);
+}
 
 // Main-block feedback thresholds from the RDoC fMRI stop-signal task.
 const LOW_GO_ACCURACY = 0.80;
@@ -287,10 +309,11 @@ function practiceBlock(createTrials, blockName) {
   };
 }
 
-const mainFeedback = (blockName) => ({
+const mainFeedback = (blockName, isFinalBlock) => ({
   type: jsPsychHtmlKeyboardResponse,
   stimulus: '',
   choices: 'ALL_KEYS',
+  trial_duration: isFinalBlock ? null : REST_MS,
   data: () => ({ trial_id: 'main_feedback', block: blockName, exp_id: expID }),
   on_start: (trial) => {
     const trials = blockTrials(blockName);
@@ -306,12 +329,12 @@ const mainFeedback = (blockName) => ({
     };
     trial.data.performance_flags = flags;
     trial.stimulus = `<div class="inst feedback">
-      <p>Please take a moment to rest.</p>
+      <p>${isFinalBlock ? 'You have completed all 24 blocks.' : 'You may rest for up to 1 minute.'}</p>
       <p>Respond quickly and accurately to each shape. If the star appears, try to stop your response.</p>
       ${flags.low_choice_accuracy ? `<p>Your choice accuracy was low. Review the response keys.<br>${responseKeyReminder()}</p>` : ''}
       ${flags.slow_go_rt ? '<p>Please respond more quickly while staying accurate.</p>' : ''}
       ${flags.low_stop_response_rate ? '<p>Respond as soon as you see the shape. Do not wait for the star.</p>' : ''}
-      <p>Press any key when ready for the next block.</p>
+      <p>${isFinalBlock ? 'Press any key to continue.' : 'Press any key when ready for the next block.'}</p>
     </div>`;
   },
 });
@@ -386,14 +409,29 @@ var fixedssd_visual_deploy_init = () => {
       type: jsPsychSurveyText,
       preamble: `<div class="inst">
         <p>You have completed practice. In the main task, respond to each shape as quickly and accurately as you can. If the star appears, try to stop your response.</p>
-        <p>The main task repeats similar trials across 24 blocks of 100 trials, with a break after each block. It will take approximately two hours.</p>
-        <p>Enter the sentence below exactly to proceed. Any other entry will end the task.</p>
+        <p>The main task consists of 24 blocks of similar trials and is expected to take approximately two hours. It requires sustained attention and may feel repetitive or tiring. You may rest 1 minute between blocks.</p>
+        <p>Type the sentence below. Your entry must be more than 80% accurate to proceed. Copying and pasting is disabled.</p>
       </div>`,
       questions: [{ prompt: `<strong>${ACKNOWLEDGMENT_TEXT}</strong>`, name: 'acknowledgment' }],
       button_label: 'Submit',
       data: { trial_id: 'duration_acknowledgment', exp_id: expID },
+      on_load: () => {
+        const display = jsPsych.getDisplayElement();
+        const form = display.querySelector('#jspsych-survey-text-form');
+        const input = display.querySelector('#input-0');
+        form.addEventListener('copy', (event) => event.preventDefault());
+        form.addEventListener('contextmenu', (event) => event.preventDefault());
+        input.addEventListener('paste', (event) => event.preventDefault());
+        input.addEventListener('drop', (event) => event.preventDefault());
+        input.addEventListener('beforeinput', (event) => {
+          if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
+            event.preventDefault();
+          }
+        });
+      },
       on_finish: (data) => {
-        acknowledged = data.response.acknowledgment === ACKNOWLEDGMENT_TEXT;
+        data.acknowledgment_similarity = acknowledgmentSimilarity(data.response.acknowledgment);
+        acknowledged = data.acknowledgment_similarity > ACKNOWLEDGMENT_THRESHOLD;
         data.acknowledged = acknowledged;
       },
     }
@@ -403,7 +441,9 @@ var fixedssd_visual_deploy_init = () => {
   // MainTaskProc x 24
   mainBlocks().forEach((specs, b) => {
     const name = `main_${b + 1}`;
-    mainTimeline.push(makeBlock(specs, name), mainFeedback(name), getReady);
+    const isFinalBlock = b === N_MAIN_BLOCKS - 1;
+    mainTimeline.push(makeBlock(specs, name), mainFeedback(name, isFinalBlock));
+    if (!isFinalBlock) mainTimeline.push(getReady);
   });
 
   mainTimeline.push(
