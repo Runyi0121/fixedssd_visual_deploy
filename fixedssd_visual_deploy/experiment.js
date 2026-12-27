@@ -217,7 +217,6 @@ function meanGoRT(goTrials) {
   return rts.count() > 0 ? rts.select('rt').mean() : null;
 }
 
-const formatRT = (rt) => rt === null ? '--' : Math.round(rt);
 
 const practiceTrials = (blockName, attempt) =>
   blockTrials(blockName).filter({ practice_attempt: attempt });
@@ -258,14 +257,11 @@ const practiceFeedback = (blockName, attempt) => ({
   type: jsPsychHtmlKeyboardResponse,
   stimulus: () => {
     const trials = practiceTrials(blockName, attempt);
-    const correct = trials.filter({ acc: 1 }).count();
-    const rt = meanGoRT(trials.filter({ condition: 'go' }));
     const retryMessage = attempt === 1 && retryPractice(trials)
       ? '<p>Press any key to try this practice block again.</p>'
       : '<p>Press any key to continue.</p>';
     return `<div class="inst feedback">
-      <p>Your average reaction time in milliseconds was:</p><p>${formatRT(rt)}</p>
-      <p>Your total number of correct answers out of ${trials.count()} was:</p><p>${correct}</p>
+      <p>Practice complete. Respond quickly and accurately to each shape.</p>
       ${retryMessage}
     </div>`;
   },
@@ -310,8 +306,7 @@ const mainFeedback = (blockName) => ({
     trial.data.performance_flags = flags;
     trial.stimulus = `<div class="inst feedback">
       <p>Please take a moment to rest.</p>
-      <p>Your average reaction time on go trials in milliseconds was:</p><p>${formatRT(rt)}</p>
-      <p>Your percent accuracy on go trials was approximately:</p><p>${accuracy === null ? '--' : Math.round(accuracy * 100)}</p>
+      <p>Respond quickly and accurately to each shape. If the star appears, try to stop your response.</p>
       ${flags.low_choice_accuracy ? `<p>Your choice accuracy was low. Review the response keys.<br>${responseKeyReminder()}</p>` : ''}
       ${flags.slow_go_rt ? '<p>Please respond more quickly while staying accurate.</p>' : ''}
       ${flags.low_stop_response_rate ? '<p>Respond as soon as you see the shape. Do not wait for the star.</p>' : ''}
@@ -380,7 +375,7 @@ var fixedssd_visual_deploy_init = () => {
   timeline.push(
     keyScreen(inst('On some trials, a star outline will appear around the shape. If you see the star outline, try to refrain from pressing any key, regardless of which shape was presented.\n\n(press any key to continue)'), 'inst6'),
     keyScreen(inst('It can be difficult to stop because the star may appear around the time you are about to respond. Continue to respond to shapes as quickly and accurately as possible without waiting for the star. If the star appears, do your best to stop your response.\n\n(press any key to continue)'), 'inst7'),
-    keyScreen(inst('After each block, you will see your accuracy and average reaction time on go trials. Try to respond quickly and accurately on go trials and stop when the star appears.\n\n(press any key to review your response keys)'), 'inst8'),
+    keyScreen(inst('After each block, you will receive guidance based on your responses in the previous block. Use this guidance to improve your performance. Respond quickly and accurately to each shape, and try to stop if the star appears.\n\n(press any key to review your response keys)'), 'inst8'),
     responseMapping,
     keyScreen(inst('In review:\n\nA black fixation cross indicates the beginning of trial.\n\nPress the key that corresponds to the presented shape.\n\nIf a star outline appears around the shape, try to refrain from responding on that trial.\n\n(Press any key to continue)'), 'inst9'),
     keyScreen(inst('The instructions are now complete.\n\n(Press any key to begin the practice)'), 'inst10'),
