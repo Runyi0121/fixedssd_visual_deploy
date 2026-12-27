@@ -16,7 +16,7 @@ The triangle retains the SVG's 115:100 width-to-height ratio. The diamond area i
 
 Each practice block can repeat once if the first attempt scores below 60%. Go-only practice counts correct keypresses. Stop practice counts correct go responses and successful stops. Practice rows carry a `practice_attempt` value of 1 or 2.
 
-After stop-signal practice, participants see a checkpoint explaining the 24-block, approximately two-hour main task. To enter the main task, they must type `I acknowledge the 24 blocks and approximately two-hour duration.` exactly, including capitalization and punctuation. Any other submitted entry ends the session after a brief exit message. The response and whether it matched are saved in the `duration_acknowledgment` data row.
+After stop-signal practice, participants see a checkpoint explaining the repetitive nature of the 24-block, approximately two-hour main task. To enter the main task, they must type `I acknowledge the repetitive nature and duration of the task.` exactly, including capitalization and punctuation. Any other submitted entry ends the session after a brief exit message. The response and whether it matched are saved in the `duration_acknowledgment` data row.
 
 Participants see qualitative guidance after each block; numerical reaction time and accuracy are saved in trial data and are not shown on feedback screens. Main-block feedback uses RDoC thresholds. Go accuracy below 80% displays the assigned key mapping. Mean go reaction time over 750 ms prompts faster responses. A response on 25% or fewer stop trials triggers the reminder to respond without waiting for the star. The feedback row records these as `performance_flags`.
 

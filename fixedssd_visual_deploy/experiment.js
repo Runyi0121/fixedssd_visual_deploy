@@ -30,7 +30,7 @@ const SS_PRACTICE_GO = 8; // SSPracTrialChoiceList weights
 const SS_PRACTICE_STOP = 4;
 const PRACTICE_SSD = 250; // PracToneSetup
 const PRACTICE_RETRY_ACCURACY = 0.60;
-const ACKNOWLEDGMENT_TEXT = 'I acknowledge the 24 blocks and approximately two-hour duration.';
+const ACKNOWLEDGMENT_TEXT = 'I acknowledge the repetitive nature and duration of the task.';
 
 // Main-block feedback thresholds from the RDoC fMRI stop-signal task.
 const LOW_GO_ACCURACY = 0.80;
@@ -386,7 +386,7 @@ var fixedssd_visual_deploy_init = () => {
       type: jsPsychSurveyText,
       preamble: `<div class="inst">
         <p>You have completed practice. In the main task, respond to each shape as quickly and accurately as you can. If the star appears, try to stop your response.</p>
-        <p>There are 24 blocks of 100 trials, with a break after each block. The task will take approximately two hours.</p>
+        <p>The main task repeats similar trials across 24 blocks of 100 trials, with a break after each block. It will take approximately two hours.</p>
         <p>Enter the sentence below exactly to proceed. Any other entry will end the task.</p>
       </div>`,
       questions: [{ prompt: `<strong>${ACKNOWLEDGMENT_TEXT}</strong>`, name: 'acknowledgment' }],
