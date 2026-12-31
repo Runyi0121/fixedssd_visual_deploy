@@ -433,6 +433,7 @@ var fixedssd_visual_deploy_experiment = [];
 var fixedssd_visual_deploy_init = () => {
   const timeline = fixedssd_visual_deploy_experiment;
   let acknowledged = false;
+  let quitRequested = false;
   setResponseMapping();
 
   timeline.push(
@@ -471,7 +472,7 @@ var fixedssd_visual_deploy_init = () => {
       preamble: `<div class="inst">
         <p>You have completed practice. In the main task, respond to each shape as quickly and accurately as you can. If the star appears, try to stop your response.</p>
         <p>The main task consists of 24 blocks of similar trials and is expected to take approximately two hours. It requires sustained attention and may feel repetitive or tiring. You may rest 1 minute between blocks.</p>
-        <p>Type the sentence below. Your entry must be more than 80% accurate to proceed. Copying and pasting is disabled.</p>
+        <p>Type the sentence below to continue, or select “I would like to quit this study.” Your entry must be more than 80% accurate to proceed. Copying and pasting is disabled.</p>
       </div>`,
       questions: [{ prompt: `<strong>${ACKNOWLEDGMENT_TEXT}</strong>`, name: 'acknowledgment' }],
       button_label: 'Submit',
@@ -480,6 +481,14 @@ var fixedssd_visual_deploy_init = () => {
         const display = jsPsych.getDisplayElement();
         const form = display.querySelector('#jspsych-survey-text-form');
         const input = display.querySelector('#input-0');
+        const quitButton = document.createElement('button');
+        quitButton.type = 'button';
+        quitButton.className = 'jspsych-btn acknowledgment-quit';
+        quitButton.textContent = 'I would like to quit this study';
+        quitButton.addEventListener('click', () => {
+          jsPsych.finishTrial({ response: { acknowledgment: input.value }, quit_requested: true });
+        });
+        form.appendChild(quitButton);
         form.addEventListener('copy', (event) => event.preventDefault());
         form.addEventListener('contextmenu', (event) => event.preventDefault());
         input.addEventListener('paste', (event) => event.preventDefault());
@@ -491,9 +500,12 @@ var fixedssd_visual_deploy_init = () => {
         });
       },
       on_finish: (data) => {
-        data.acknowledgment_similarity = acknowledgmentSimilarity(data.response.acknowledgment);
-        acknowledged = data.acknowledgment_similarity > ACKNOWLEDGMENT_THRESHOLD;
+        quitRequested = data.quit_requested === true;
+        data.quit_requested = quitRequested;
+        data.acknowledgment_similarity = quitRequested ? null : acknowledgmentSimilarity(data.response.acknowledgment);
+        acknowledged = !quitRequested && data.acknowledgment_similarity > ACKNOWLEDGMENT_THRESHOLD;
         data.acknowledged = acknowledged;
+        if (quitRequested) data.exit_reason = 'participant_quit';
       },
     }
   );
@@ -523,10 +535,12 @@ var fixedssd_visual_deploy_init = () => {
       timeline: [
         {
           type: jsPsychHtmlKeyboardResponse,
-          stimulus: inst('We are unable to continue because the acknowledgment did not meet the required accuracy. Thank you for your time and participation.'),
+          stimulus: () => inst(quitRequested
+            ? 'You have chosen to end the study. Thank you for your time and participation.'
+            : 'We are unable to continue because the acknowledgment did not meet the required accuracy. Thank you for your time and participation.'),
           choices: 'NO_KEYS',
           trial_duration: EXIT_MESSAGE_MS,
-          data: { trial_id: 'acknowledgment_exit', exp_id: expID },
+          data: () => ({ trial_id: 'acknowledgment_exit', exp_id: expID, exit_reason: quitRequested ? 'participant_quit' : 'acknowledgment_accuracy' }),
         },
         exitFullscreen,
       ],
