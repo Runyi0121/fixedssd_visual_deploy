@@ -61,7 +61,6 @@ function acknowledgmentSimilarity(response) {
 // Main-block guidance thresholds.
 const LOW_GO_ACCURACY = 0.90;
 const SLOW_GO_RT_MS = 750;
-const LOW_STOP_RESPONSE_RATE = 0.25;
 
 const INACTIVITY_EXIT_MESSAGE = 'We are unable to continue because we did not receive a response within the allotted time. Thank you for your time and participation.';
 const PERFORMANCE_EXIT_MESSAGE = 'We are unable to continue because the task performance requirement was not met. Thank you for your time and participation.';
@@ -363,14 +362,11 @@ const mainFeedback = (blockName, isFinalBlock) => ({
   on_start: (trial) => {
     const trials = blockTrials(blockName);
     const go = trials.filter({ condition: 'go' });
-    const stop = trials.filter({ condition: 'stop' });
     const accuracy = goAccuracy(trials);
     const rt = meanGoRT(go);
-    const stopResponseRate = stop.count() ? stop.filter({ stop_success: 0 }).count() / stop.count() : null;
     const flags = {
       low_choice_accuracy: accuracy !== null && accuracy < LOW_GO_ACCURACY,
       slow_go_rt: rt !== null && rt > SLOW_GO_RT_MS,
-      low_stop_response_rate: stopResponseRate !== null && stopResponseRate <= LOW_STOP_RESPONSE_RATE,
     };
     trial.data.go_accuracy = accuracy;
     trial.data.performance_flags = flags;
@@ -386,7 +382,6 @@ const mainFeedback = (blockName, isFinalBlock) => ({
       <p>Respond quickly and accurately to each shape. If the star appears, try to stop your response.</p>
       ${flags.low_choice_accuracy ? `<p>Your choice accuracy was low. Review the response keys.<br>${responseKeyReminder()}</p>` : ''}
       ${flags.slow_go_rt ? '<p>Please respond more quickly while staying accurate.</p>' : ''}
-      ${flags.low_stop_response_rate ? '<p>Respond as soon as you see the shape. Do not wait for the star.</p>' : ''}
       <p>${isFinalBlock ? 'Press any key to continue.' : 'Press any key when ready for the next block.'}</p>
     </div>`;
   },
