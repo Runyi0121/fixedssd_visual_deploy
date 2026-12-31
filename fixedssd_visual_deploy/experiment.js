@@ -58,8 +58,8 @@ function acknowledgmentSimilarity(response) {
   return Math.max(0, 1 - previous[typed.length] / target.length);
 }
 
-// Main-block feedback thresholds from the RDoC fMRI stop-signal task.
-const LOW_GO_ACCURACY = 0.80;
+// Main-block guidance thresholds.
+const LOW_GO_ACCURACY = 0.90;
 const SLOW_GO_RT_MS = 750;
 const LOW_STOP_RESPONSE_RATE = 0.25;
 
@@ -68,9 +68,9 @@ const PERFORMANCE_EXIT_MESSAGE = 'We are unable to continue because the task per
 
 const N_MAIN_BLOCKS = 24;
 const MAIN_TRIALS_PER_BLOCK = 100;
-const MAIN_STOP_TOTAL = N_MAIN_BLOCKS * MAIN_TRIALS_PER_BLOCK * 22 / 100; // 22% stop trials
-const MAIN_GO_TOTAL = N_MAIN_BLOCKS * MAIN_TRIALS_PER_BLOCK - MAIN_STOP_TOTAL;
 const MAIN_SSDS = Array.from({ length: 11 }, (_, i) => i * 50); // 0, 50, ..., 500 ms
+const MAIN_STOPS_PER_SSD_PER_BLOCK = 2;
+const MAIN_GO_PER_BLOCK = MAIN_TRIALS_PER_BLOCK - MAIN_SSDS.length * MAIN_STOPS_PER_SSD_PER_BLOCK;
 
 const SHAPES = ['triangle', 'square', 'circle', 'rhombus'];
 
@@ -143,26 +143,19 @@ function stopPracticeTrials() {
   }));
 }
 
-// Main task: draw one 2400-trial pool (1872 go / 528 stop) without replacement
-// across 24 blocks of 100: 78% go and 22% stop overall. Individual block ratios vary.
-// Balance SSDs across the session: 528 stop trials / 11 delays = 48 per SSD.
+// Each 100-trial block has 78 go trials and two stops at each of the 11 SSDs.
+// Across 24 blocks, this gives 1872 go trials and 48 stops per SSD.
 function mainBlocks() {
-  const types = jsPsych.randomization.shuffle([
-    ...Array(MAIN_GO_TOTAL).fill(false),
-    ...Array(MAIN_STOP_TOTAL).fill(true),
-  ]);
-  const repetitions = Math.floor(MAIN_STOP_TOTAL / MAIN_SSDS.length);
-  const remainder = MAIN_STOP_TOTAL % MAIN_SSDS.length;
-  const ssds = jsPsych.randomization.shuffle([
-    ...jsPsych.randomization.repeat(MAIN_SSDS, repetitions),
-    ...jsPsych.randomization.shuffle(MAIN_SSDS.slice()).slice(0, remainder),
-  ]);
-  const trials = types.map((isStop) => ({
-    shape: randomShape(), isStop, ssd: isStop ? ssds.pop() : null,
-  }));
   const blocks = [];
   for (let b = 0; b < N_MAIN_BLOCKS; b++) {
-    blocks.push(trials.slice(b * MAIN_TRIALS_PER_BLOCK, (b + 1) * MAIN_TRIALS_PER_BLOCK));
+    const go = Array.from({ length: MAIN_GO_PER_BLOCK }, () => ({
+      shape: randomShape(), isStop: false, ssd: null,
+    }));
+    const stop = MAIN_SSDS.flatMap((ssd) => Array.from(
+      { length: MAIN_STOPS_PER_SSD_PER_BLOCK },
+      () => ({ shape: randomShape(), isStop: true, ssd })
+    ));
+    blocks.push(jsPsych.randomization.shuffle([...go, ...stop]));
   }
   return blocks;
 }
@@ -396,6 +389,15 @@ const mainFeedback = (blockName, isFinalBlock) => ({
       ${flags.low_stop_response_rate ? '<p>Respond as soon as you see the shape. Do not wait for the star.</p>' : ''}
       <p>${isFinalBlock ? 'Press any key to continue.' : 'Press any key when ready for the next block.'}</p>
     </div>`;
+  },
+  on_load: () => {
+    if (isFinalBlock || jsPsych.getCurrentTrial().data.exit_reason) return;
+    jsPsych.pluginAPI.setTimeout(() => {
+      const stimulus = jsPsych.getDisplayElement().querySelector('#jspsych-html-keyboard-response-stimulus');
+      if (stimulus) {
+        stimulus.innerHTML = inst('The next block will start automatically in 10 seconds. Press any key to start now.');
+      }
+    }, REST_MS - 10000);
   },
   on_finish: (data) => {
     if (data.exit_reason) exitAfterCurrentTrial();
