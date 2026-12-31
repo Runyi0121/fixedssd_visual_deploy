@@ -24,6 +24,8 @@ const TARGET_MS = 850;
 const RESPONSE_WINDOW_MS = 1850; // Target TimeLimit; covers shape + ITI
 const GET_READY_MS = 3000;
 const REST_MS = 60000;
+const KEY_RESPONSE_LIMIT_MS = 90000;
+const EXIT_MESSAGE_MS = 15000;
 const STOP_CUE_MS = 500;
 
 const GO_PRACTICE_REPS = 3; // PracTrialList: 4 shapes x weight 3 = 12
@@ -31,6 +33,8 @@ const SS_PRACTICE_GO = 8; // SSPracTrialChoiceList weights
 const SS_PRACTICE_STOP = 4;
 const PRACTICE_SSD = 250; // PracToneSetup
 const PRACTICE_RETRY_ACCURACY = 0.60;
+const PRACTICE_EXIT_ACCURACY = 0.70;
+const MAIN_EXIT_GO_ACCURACY = 0.75;
 const ACKNOWLEDGMENT_TEXT = 'I understand that this task is repetitive, may be tiring, and is expected to take approximately two hours.';
 const ACKNOWLEDGMENT_THRESHOLD = 0.80;
 
@@ -58,6 +62,9 @@ function acknowledgmentSimilarity(response) {
 const LOW_GO_ACCURACY = 0.80;
 const SLOW_GO_RT_MS = 750;
 const LOW_STOP_RESPONSE_RATE = 0.25;
+
+const INACTIVITY_EXIT_MESSAGE = 'We are unable to continue because we did not receive a response within the allotted time. Thank you for your time and participation.';
+const PERFORMANCE_EXIT_MESSAGE = 'We are unable to continue because the task performance requirement was not met. Thank you for your time and participation.';
 
 const N_MAIN_BLOCKS = 24;
 const MAIN_TRIALS_PER_BLOCK = 100;
@@ -244,8 +251,34 @@ function meanGoRT(goTrials) {
 const practiceTrials = (blockName, attempt) =>
   blockTrials(blockName).filter({ practice_attempt: attempt });
 
-const retryPractice = (trials) =>
-  trials.count() > 0 && trials.filter({ acc: 1 }).count() / trials.count() < PRACTICE_RETRY_ACCURACY;
+function goAccuracy(trials) {
+  const go = trials.filter({ condition: 'go' });
+  return go.count() ? go.filter({ acc: 1 }).count() / go.count() : null;
+}
+
+const retryPractice = (trials) => {
+  const accuracy = goAccuracy(trials);
+  return accuracy !== null && accuracy < PRACTICE_RETRY_ACCURACY;
+};
+
+function finishPausedExperiment() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  jsPsych.endExperiment();
+  jsPsych.resumeExperiment();
+}
+
+function exitAfterCurrentTrial() {
+  jsPsych.pauseExperiment();
+  window.setTimeout(finishPausedExperiment, 0);
+}
+
+function checkForInactivity(data) {
+  if (data.response !== null) return;
+  data.exit_reason = 'inactivity';
+  jsPsych.pauseExperiment();
+  jsPsych.getDisplayElement().innerHTML = inst(INACTIVITY_EXIT_MESSAGE);
+  window.setTimeout(finishPausedExperiment, EXIT_MESSAGE_MS);
+}
 
 // ---------------------------------------------------------------------------
 // Screens
@@ -254,7 +287,9 @@ const keyScreen = (html, trialId) => ({
   type: jsPsychHtmlKeyboardResponse,
   stimulus: html,
   choices: 'ALL_KEYS',
+  trial_duration: KEY_RESPONSE_LIMIT_MS,
   data: { trial_id: trialId, exp_id: expID },
+  on_finish: checkForInactivity,
 });
 
 const responseKeyInstructions = () => `
@@ -273,23 +308,40 @@ const responseMapping = {
   type: jsPsychHtmlKeyboardResponse,
   stimulus: () => `<div class="inst">${responseKeyInstructions()}</div>`,
   choices: 'ALL_KEYS',
+  trial_duration: KEY_RESPONSE_LIMIT_MS,
   data: { trial_id: 'response_mapping', exp_id: expID },
+  on_finish: checkForInactivity,
 };
 
 const practiceFeedback = (blockName, attempt) => ({
   type: jsPsychHtmlKeyboardResponse,
-  stimulus: () => {
+  stimulus: '',
+  choices: 'ALL_KEYS',
+  trial_duration: KEY_RESPONSE_LIMIT_MS,
+  data: { trial_id: 'practice_feedback', block: blockName, exp_id: expID, practice_attempt: attempt },
+  on_start: (trial) => {
     const trials = practiceTrials(blockName, attempt);
+    const accuracy = goAccuracy(trials);
+    trial.data.go_accuracy = accuracy;
+    if (attempt === 2 && accuracy !== null && accuracy < PRACTICE_EXIT_ACCURACY) {
+      trial.data.exit_reason = `${blockName}_go_accuracy`;
+      trial.stimulus = inst(PERFORMANCE_EXIT_MESSAGE);
+      trial.choices = 'NO_KEYS';
+      trial.trial_duration = EXIT_MESSAGE_MS;
+      return;
+    }
     const retryMessage = attempt === 1 && retryPractice(trials)
       ? '<p>Press any key to practice again.</p>'
       : '<p>Press any key to continue.</p>';
-    return `<div class="inst feedback">
-      <p>Practice complete. Respond quickly and accurately to each shape.</p>
+    trial.stimulus = `<div class="inst feedback">
+      <p>${attempt === 1 && retryPractice(trials) ? 'Review the response keys before practicing again.' : 'Practice complete. Respond quickly and accurately to each shape.'}</p>
       ${retryMessage}
     </div>`;
   },
-  choices: 'ALL_KEYS',
-  data: { trial_id: 'practice_feedback', block: blockName, exp_id: expID, practice_attempt: attempt },
+  on_finish: (data) => {
+    if (data.exit_reason) exitAfterCurrentTrial();
+    else checkForInactivity(data);
+  },
 });
 
 function practiceBlock(createTrials, blockName) {
@@ -313,13 +365,13 @@ const mainFeedback = (blockName, isFinalBlock) => ({
   type: jsPsychHtmlKeyboardResponse,
   stimulus: '',
   choices: 'ALL_KEYS',
-  trial_duration: isFinalBlock ? null : REST_MS,
+  trial_duration: isFinalBlock ? KEY_RESPONSE_LIMIT_MS : REST_MS,
   data: () => ({ trial_id: 'main_feedback', block: blockName, exp_id: expID }),
   on_start: (trial) => {
     const trials = blockTrials(blockName);
     const go = trials.filter({ condition: 'go' });
     const stop = trials.filter({ condition: 'stop' });
-    const accuracy = go.count() ? go.filter({ acc: 1 }).count() / go.count() : null;
+    const accuracy = goAccuracy(trials);
     const rt = meanGoRT(go);
     const stopResponseRate = stop.count() ? stop.filter({ stop_success: 0 }).count() / stop.count() : null;
     const flags = {
@@ -327,7 +379,15 @@ const mainFeedback = (blockName, isFinalBlock) => ({
       slow_go_rt: rt !== null && rt > SLOW_GO_RT_MS,
       low_stop_response_rate: stopResponseRate !== null && stopResponseRate <= LOW_STOP_RESPONSE_RATE,
     };
+    trial.data.go_accuracy = accuracy;
     trial.data.performance_flags = flags;
+    if (accuracy !== null && accuracy < MAIN_EXIT_GO_ACCURACY) {
+      trial.data.exit_reason = 'main_go_accuracy';
+      trial.stimulus = inst(PERFORMANCE_EXIT_MESSAGE);
+      trial.choices = 'NO_KEYS';
+      trial.trial_duration = EXIT_MESSAGE_MS;
+      return;
+    }
     trial.stimulus = `<div class="inst feedback">
       <p>${isFinalBlock ? 'You have completed all 24 blocks.' : 'You may rest for up to 1 minute.'}</p>
       <p>Respond quickly and accurately to each shape. If the star appears, try to stop your response.</p>
@@ -336,6 +396,10 @@ const mainFeedback = (blockName, isFinalBlock) => ({
       ${flags.low_stop_response_rate ? '<p>Respond as soon as you see the shape. Do not wait for the star.</p>' : ''}
       <p>${isFinalBlock ? 'Press any key to continue.' : 'Press any key when ready for the next block.'}</p>
     </div>`;
+  },
+  on_finish: (data) => {
+    if (data.exit_reason) exitAfterCurrentTrial();
+    else if (isFinalBlock) checkForInactivity(data);
   },
 });
 
@@ -449,8 +513,9 @@ var fixedssd_visual_deploy_init = () => {
   mainTimeline.push(
     {
       type: jsPsychHtmlKeyboardResponse,
-      stimulus: inst('Thank you for completing the task. Press Enter to finish.'),
-      choices: ['Enter'],
+      stimulus: inst('Thank you for participating in the experiment! We appreciate your time.'),
+      choices: 'NO_KEYS',
+      trial_duration: EXIT_MESSAGE_MS,
       data: { trial_id: 'end', exp_id: expID },
     },
     exitFullscreen
@@ -461,9 +526,9 @@ var fixedssd_visual_deploy_init = () => {
       timeline: [
         {
           type: jsPsychHtmlKeyboardResponse,
-          stimulus: inst('The task has ended because the acknowledgment did not match. Thank you for completing practice.'),
+          stimulus: inst('We are unable to continue because the acknowledgment did not meet the required accuracy. Thank you for your time and participation.'),
           choices: 'NO_KEYS',
-          trial_duration: 3000,
+          trial_duration: EXIT_MESSAGE_MS,
           data: { trial_id: 'acknowledgment_exit', exp_id: expID },
         },
         exitFullscreen,
